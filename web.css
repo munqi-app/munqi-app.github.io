@@ -6,3 +6,8 @@
 #installGuide ol{text-align:right;font-size:18px;line-height:1.9;padding-inline-start:22px;margin:8px 0}
 #installGuide small{display:block;font-size:14px;line-height:1.7;color:#5d4037;margin-top:8px}
 #installGuide .igShare{display:inline-block;border:2px solid #2b49c8;color:#2b49c8;border-radius:6px;padding:0 6px;font-weight:700}
+
+/* the adventure turned by 90° when the phone stays upright (see fitGame in web.js) */
+body.turnGame #game.screen{inset:auto;top:0;left:100vw;width:100vh;height:100vw;transform-origin:top left;transform:rotate(90deg)}
+body.turnGame #game #cv{width:100vh;height:100vw}
+body.turnGame #rotate{display:none!important}
