@@ -1,0 +1,1 @@
+$("#icoBook").innerHTML=svgIcon("book",56),$("#icoWorld").innerHTML=svgIcon("letters",56),$("#actSay").onclick=()=>Act.repeat(),$("#lsSay").onclick=()=>{const o=Book.L;o&&speak(lessonTitle(o)+". صَفْحَةُ "+o.page+" فِي "+GW("كِتَابِكَ","كِتَابِكِ"))},show("home"),document.fonts&&document.fonts.ready&&document.fonts.ready.then((()=>{drawHomeHero()}));

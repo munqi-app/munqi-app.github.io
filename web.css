@@ -1,0 +1,8 @@
+#installGuide{position:fixed;inset:0;z-index:99999;background:#5c94fc;display:flex;align-items:center;justify-content:center;padding:16px;font-family:"Noto Naskh Arabic",sans-serif;direction:rtl}
+#installGuide .igBox{background:#fff;color:#3a1600;border-radius:22px;padding:20px 18px;max-width:420px;width:100%;box-shadow:0 6px 0 rgba(0,0,0,.2);text-align:center}
+#installGuide img{width:84px;height:84px;border-radius:20px}
+#installGuide h2{margin:8px 0 4px;font-size:24px;color:#c0392b}
+#installGuide p{margin:6px 0;font-size:17px;font-weight:700}
+#installGuide ol{text-align:right;font-size:18px;line-height:1.9;padding-inline-start:22px;margin:8px 0}
+#installGuide small{display:block;font-size:14px;line-height:1.7;color:#5d4037;margin-top:8px}
+#installGuide .igShare{display:inline-block;border:2px solid #2b49c8;color:#2b49c8;border-radius:6px;padding:0 6px;font-weight:700}
