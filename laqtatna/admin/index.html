@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>لوحة تحكم «لقطتنا»</title>
+<style>
+:root{--bg:#140b16;--card:#22132a;--card2:#2d1a36;--rose:#ff5c8a;--gold:#f7c873;--text:#f8eef3;--dim:#b9a3b4;--line:#ffffff22;--ok:#2fbf71;--bad:#ff6b6b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,"Segoe UI",Tahoma,sans-serif}
+header{padding:18px 20px;background:linear-gradient(#3a1838,#140b16);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:24px}header small{color:var(--dim)}
+nav{display:flex;gap:8px;padding:0 20px;flex-wrap:wrap}nav button{background:var(--card);color:var(--text);border:0;border-radius:12px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
+nav button.on{background:var(--rose)}main{padding:16px 20px 80px;max-width:1100px;margin:auto}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:14px;border:1px solid var(--line)}
+label{display:block;color:var(--dim);font-size:13px;margin:10px 0 4px}
+input,textarea,select{width:100%;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}
+textarea{min-height:70px;resize:vertical}
+.btn{background:var(--rose);color:#fff;border:0;border-radius:12px;padding:10px 16px;font:inherit;font-weight:800;cursor:pointer}
+.btn.gold{background:var(--gold);color:#000}.btn.ghost{background:var(--card2);color:var(--text)}.btn.bad{background:var(--bad)}
+.btn:disabled{opacity:.5;cursor:wait}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row>*{flex:1;min-width:150px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.pose{background:var(--card2);border-radius:14px;overflow:hidden;position:relative}
+.pose img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;background:#000}
+.pose .t{padding:8px 10px}.pose .t b{display:block}.pose .t small{color:var(--dim)}
+.pose .badge{position:absolute;top:8px;right:8px;background:var(--gold);color:#000;border-radius:10px;padding:2px 8px;font-size:12px;font-weight:800}
+.pose .badge.free{background:var(--ok);color:#fff}
+.pose .acts{display:flex;gap:4px;padding:0 8px 8px}.pose .acts button{flex:1;padding:6px;font-size:13px}
+h2{margin:22px 0 10px;font-size:19px}
+.step{display:flex;gap:8px;margin-bottom:6px}.step select{width:110px;flex:none}.step button{flex:none}
+.msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px 18px;display:none;z-index:9;max-width:90vw}
+.code{direction:ltr;font-family:monospace;word-break:break-all;background:#000;padding:12px;border-radius:10px;user-select:all}
+.hidden{display:none}.note{color:var(--dim);font-size:13px}
+.file{border:1px dashed var(--line);border-radius:12px;padding:10px}
+.prog{height:6px;background:var(--card2);border-radius:6px;overflow:hidden;margin-top:8px}.prog i{display:block;height:100%;background:var(--rose);width:0}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎛️ لوحة تحكم «لقطتنا»</h1>
+  <small id="who"></small>
+</header>
+
+<section id="login" class="hidden" style="padding:20px;max-width:640px;margin:auto">
+  <div class="card">
+    <h2 style="margin-top:0">الدخول (مرة واحدة على هذا الجهاز)</h2>
+    <label>١. مفتاح GitHub (Fine-grained token بصلاحية Contents: Read and write على المستودع munqi-app/munqi-app.github.io)</label>
+    <input id="tok" type="password" dir="ltr" placeholder="github_pat_…">
+    <label>٢. ملف المفاتيح keys.json (أرسلته لك بشكل خاص — لا تشاركه مع أحد)</label>
+    <input id="keysFile" type="file" accept=".json,application/json">
+    <p class="note">يُحفظ المفتاحان في هذا المتصفح فقط، ولا يُرسلان إلى أي مكان غير GitHub.</p>
+    <button class="btn" id="loginBtn">دخول</button>
+  </div>
+</section>
+
+<div id="app" class="hidden">
+  <nav>
+    <button data-tab="poses" class="on">📸 اللقطات</button>
+    <button data-tab="codes">🔑 أكواد التفعيل</button>
+    <button data-tab="settings">💳 الاشتراك والدفع</button>
+    <button data-tab="out">🚪 خروج</button>
+  </nav>
+  <main>
+    <section id="tab-poses">
+      <div class="row" style="margin-bottom:10px">
+        <select id="catFilter"></select>
+        <div style="flex:none"><button class="btn gold" id="addBtn">➕ إضافة لقطة جديدة</button></div>
+      </div>
+      <div id="poseList"></div>
+    </section>
+
+    <section id="tab-edit" class="hidden"></section>
+
+    <section id="tab-codes" class="hidden">
+      <div class="card">
+        <h2 style="margin-top:0">صنع كود تفعيل</h2>
+        <p class="note">المشترك يرسل لك «رقم جهازه» من صفحة الاشتراك في التطبيق (مثل 1A2B3-C4D5E) مع صورة التحويل.</p>
+        <div class="row">
+          <div><label>رقم الجهاز</label><input id="dev" dir="ltr" placeholder="XXXXX-XXXXX"></div>
+          <div><label>المدة (أيام)</label><input id="days" type="number" value="365"></div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn" id="mkCode">صنع الكود</button>
+          <button class="btn ghost" id="mkReview">كود مراجعة المتجر (Google / Apple) — ٦٠ يوماً</button>
+        </div>
+        <div id="codeOut" class="hidden">
+          <label>الكود (أرسله للمشترك كما هو)</label>
+          <div class="code" id="codeTxt"></div>
+          <div class="row" style="margin-top:10px">
+            <button class="btn ghost" id="copyCode">📋 نسخ الرسالة</button>
+            <a class="btn" id="waCode" target="_blank" style="text-align:center;text-decoration:none">إرسال عبر واتساب</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-settings" class="hidden">
+      <div class="card">
+        <h2 style="margin-top:0">الاشتراك</h2>
+        <div class="row">
+          <div><label>السعر</label><input id="sPrice"></div>
+          <div><label>العملة</label><input id="sCur"></div>
+          <div><label>المدة بالأشهر</label><input id="sMonths" type="number"></div>
+        </div>
+        <div class="row">
+          <div><label>رقم واتساب الدولي (بدون +)</label><input id="sWa" dir="ltr"></div>
+          <div><label>رقم واتساب كما يظهر</label><input id="sShow" dir="ltr"></div>
+        </div>
+        <h2>طرق الدفع</h2>
+        <div id="methods"></div>
+        <h2>شريط الإعلان في الصفحة الرئيسية (اتركه فارغاً لإخفائه)</h2>
+        <input id="sNews" placeholder="مثال: لقطات جديدة لعيد الحب 💕">
+        <h2>الأقسام</h2>
+        <div id="catsEd"></div>
+        <button class="btn" id="saveSettings" style="margin-top:16px">💾 حفظ ونشر</button>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="msg" id="msg"></div>
+
+<script>
+'use strict';
+const OWNER = 'munqi-app', REPO = 'munqi-app.github.io', DIR = 'laqtatna', PAGES = 'https://munqi-app.github.io/laqtatna/';
+const MAGIC = new TextEncoder().encode('LQT1'), EPOCH = Date.UTC(2025, 0, 1);
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let TOKEN = localStorage.lqtTok, KEYS = localStorage.lqtKeys ? JSON.parse(localStorage.lqtKeys) : null, INDEX = null, BRANCH = 'main';
+const CAT_NAMES = () => Object.fromEntries((INDEX?.cats || []).map(c => [c.id, c.t]));
+
+function msg(t, ms = 3500) { const m = $('#msg'); m.textContent = t; m.style.display = 'block'; clearTimeout(msg.t); if (ms) msg.t = setTimeout(() => m.style.display = 'none', ms); }
+
+// keep the root site's offline worker away from this page (a nested worker with no fetch handler wins for /laqtatna/admin/)
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
+
+/* ---------------- GitHub ---------------- */
+async function gh(path, opt = {}) {
+  const r = await fetch('https://api.github.com/repos/' + OWNER + '/' + REPO + path, { ...opt,
+    headers: { Authorization: 'Bearer ' + TOKEN, Accept: opt.raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json', ...(opt.body ? { 'Content-Type': 'application/json' } : {}) } });
+  if (!r.ok) throw new Error('GitHub ' + r.status + ': ' + (await r.text()).slice(0, 200));
+  return opt.raw === 'bin' ? new Uint8Array(await r.arrayBuffer()) : opt.raw ? r.text() : r.json();
+}
+const readText = p => gh('/contents/' + DIR + '/' + p + '?ref=' + BRANCH, { raw: true });
+const readBin = p => gh('/contents/' + DIR + '/' + p + '?ref=' + BRANCH, { raw: 'bin' });
+function b64(bytes) { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); }
+
+/* one commit with every change: files = {path: Uint8Array | null (delete)} */
+async function commit(files, message, onProgress) {
+  const ref = await gh('/git/ref/heads/' + BRANCH), base = await gh('/git/commits/' + ref.object.sha), tree = [];
+  const ent = Object.entries(files); let n = 0;
+  for (const [p, data] of ent) {
+    const path = DIR + '/' + p;
+    if (data === null) tree.push({ path, mode: '100644', type: 'blob', sha: null });
+    else { const blob = await gh('/git/blobs', { method: 'POST', body: JSON.stringify({ content: b64(data), encoding: 'base64' }) });
+      tree.push({ path, mode: '100644', type: 'blob', sha: blob.sha }); }
+    onProgress && onProgress(++n / (ent.length + 2));
+  }
+  const t = await gh('/git/trees', { method: 'POST', body: JSON.stringify({ base_tree: base.tree.sha, tree }) });
+  const c = await gh('/git/commits', { method: 'POST', body: JSON.stringify({ message, tree: t.sha, parents: [ref.object.sha] }) });
+  await gh('/git/refs/heads/' + BRANCH, { method: 'PATCH', body: JSON.stringify({ sha: c.sha }) });
+  onProgress && onProgress(1);
+}
+
+/* ---------------- crypto (same bytes as the app) ---------------- */
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function aesKey() { return crypto.subtle.importKey('raw', unb64(KEYS.contentKey), 'AES-GCM', false, ['encrypt', 'decrypt']); }
+async function encrypt(data) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: MAGIC }, await aesKey(), data));
+  const out = new Uint8Array(16 + ct.length); out.set(MAGIC); out.set(iv, 4); out.set(ct, 16); return out;
+}
+async function decrypt(buf) {
+  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.subarray(4, 16), additionalData: MAGIC }, await aesKey(), buf.subarray(16)));
+}
+async function makeCode(device, days, plan) {
+  const p = new Uint8Array(41); p[0] = 0x4C;
+  if (plan === 2) p.fill(0xFF, 1, 6);
+  else { const h = device.replace(/[^0-9a-fA-F]/g, ''); if (h.length !== 10) throw new Error('رقم الجهاز يجب أن يكون ١٠ خانات (أرقام وحروف A–F)');
+    for (let i = 0; i < 5; i++) p[1 + i] = parseInt(h.substr(i * 2, 2), 16); }
+  const exp = Math.floor((Date.now() - EPOCH) / 864e5) + days; p[6] = exp >> 8; p[7] = exp & 255; p[8] = plan;
+  const pre = new Uint8Array([...new TextEncoder().encode('laqtatna-k1:'), ...p.subarray(0, 9)]);
+  const mask = new Uint8Array(await crypto.subtle.digest('SHA-256', pre)), K = unb64(KEYS.contentKey);
+  for (let i = 0; i < 32; i++) p[9 + i] = K[i] ^ mask[i];
+  const key = await crypto.subtle.importKey('pkcs8', unb64(KEYS.privateKey), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, p));
+  const all = new Uint8Array(105); all.set(p); all.set(sig, 41);
+  return { code: b64(all).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), exp };
+}
+
+/* ---------------- images ---------------- */
+function loadImg(blob) { return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(blob); }); }
+async function canvasJpg(img, w, h, filter, q = .82) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
+  if (filter) x.filter = filter;
+  const s = Math.max(w / img.width, h / img.height), dw = img.width * s, dh = img.height * s;
+  x.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  return new Uint8Array(await (await new Promise(r => c.toBlob(r, 'image/jpeg', q))).arrayBuffer());
+}
+async function fitJpg(blob, max = 1600) {   // big photos are made smaller (faster for the users)
+  const img = await loadImg(blob), s = Math.min(1, max / Math.max(img.width, img.height));
+  return canvasJpg(img, Math.round(img.width * s), Math.round(img.height * s), null, .88);
+}
+
+/* ---------------- start ---------------- */
+async function start() {
+  if (!TOKEN || !KEYS) { $('#login').classList.remove('hidden'); return; }
+  $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
+  try {
+    const repo = await gh(''); BRANCH = repo.default_branch;
+    INDEX = JSON.parse(await readText('index.json'));
+    $('#who').textContent = `${INDEX.poses.length} لقطة • آخر تحديث ${new Date(INDEX.updated).toLocaleString('ar-IQ')}`;
+    renderList(); renderSettings();
+  } catch (e) { msg('⚠️ ' + e.message, 0); if (/401|403/.test(e.message)) { localStorage.removeItem('lqtTok'); } }
+}
+$('#loginBtn').onclick = async () => {
+  const t = $('#tok').value.trim(), f = $('#keysFile').files[0];
+  if (!t || !f) return msg('أدخل المفتاح واختر ملف keys.json');
+  try { const k = JSON.parse(await f.text()); if (!k.privateKey || !k.contentKey) throw 0;
+    localStorage.lqtTok = TOKEN = t; localStorage.lqtKeys = JSON.stringify(KEYS = k); start(); }
+  catch { msg('ملف المفاتيح غير صحيح'); }
+};
+$$('nav button').forEach(b => b.onclick = () => {
+  if (b.dataset.tab === 'out') { if (confirm('تسجيل الخروج من هذا الجهاز؟')) { localStorage.removeItem('lqtTok'); localStorage.removeItem('lqtKeys'); location.reload(); } return; }
+  $$('nav button').forEach(x => x.classList.toggle('on', x === b));
+  ['poses', 'codes', 'settings', 'edit'].forEach(t => $('#tab-' + t).classList.toggle('hidden', t !== b.dataset.tab));
+});
+
+/* ---------------- list ---------------- */
+function renderList() {
+  const names = CAT_NAMES(), f = $('#catFilter');
+  if (!f.options.length) { f.innerHTML = '<option value="">كل الأقسام</option>' + INDEX.cats.map(c => `<option value="${c.id}">${esc(c.t)}</option>`).join(''); f.onchange = renderList; }
+  const list = INDEX.poses.filter(p => !f.value || p.cat === f.value);
+  $('#poseList').innerHTML = INDEX.cats.filter(c => !f.value || c.id === f.value).map(c => `<h2>${esc(c.t)}</h2><div class="grid">` +
+    list.filter(p => p.cat === c.id).map(p => `<div class="pose"><img loading="lazy" src="${PAGES + p.cover}?h=${p.h}">
+      <span class="badge ${p.free ? 'free' : ''}">${p.free ? 'مجانية' : 'مميزة'}</span>
+      <div class="t"><b>${esc(p.title)}</b><small>${esc(p.sub)}</small></div>
+      <div class="acts"><button class="btn ghost" data-up="${p.id}">⬆</button><button class="btn ghost" data-down="${p.id}">⬇</button>
+      <button class="btn ghost" data-edit="${p.id}">✏️ تعديل</button><button class="btn ghost" data-del="${p.id}">🗑</button></div></div>`).join('') + '</div>').join('');
+  $$('[data-edit]').forEach(b => b.onclick = () => openEditor(b.dataset.edit));
+  $$('[data-del]').forEach(b => b.onclick = () => delPose(b.dataset.del));
+  $$('[data-up]').forEach(b => b.onclick = () => move(b.dataset.up, -1));
+  $$('[data-down]').forEach(b => b.onclick = () => move(b.dataset.down, 1));
+}
+async function saveIndex(extra = {}, message = 'لقطتنا: تحديث') {
+  INDEX.updated = new Date().toISOString();
+  await commit({ ...extra, 'index.json': new TextEncoder().encode(JSON.stringify(INDEX)) }, message);
+  $('#who').textContent = `${INDEX.poses.length} لقطة • نُشر الآن (يظهر في التطبيق خلال دقيقة أو دقيقتين)`;
+}
+async function move(id, d) {
+  const cat = INDEX.poses.find(p => p.id === id).cat, same = INDEX.poses.filter(p => p.cat === cat), i = same.findIndex(p => p.id === id), j = i + d;
+  if (j < 0 || j >= same.length) return;
+  const a = same[i].order; same[i].order = same[j].order; same[j].order = a;
+  INDEX.poses.sort((x, y) => x.order - y.order); renderList();
+  try { await saveIndex({}, 'لقطتنا: ترتيب'); msg('✅ حُفظ الترتيب'); } catch (e) { msg('⚠️ ' + e.message, 0); }
+}
+async function delPose(id) {
+  const p = INDEX.poses.find(x => x.id === id);
+  if (!confirm(`حذف «${p.title}» نهائياً؟`)) return;
+  try {
+    msg('⏳ جارٍ الحذف…', 0);
+    const files = await gh('/contents/' + DIR + '/media/' + id + '?ref=' + BRANCH).catch(() => []);
+    const del = { [p.d]: null }; for (const f of files) del['media/' + id + '/' + f.name] = null;
+    INDEX.poses = INDEX.poses.filter(x => x.id !== id);
+    await saveIndex(del, 'لقطتنا: حذف ' + id); renderList(); msg('✅ حُذفت اللقطة');
+  } catch (e) { msg('⚠️ ' + e.message, 0); }
+}
+
+/* ---------------- editor ---------------- */
+const EMPTY = { cat: 'married', free: false, level: 1, mins: 3, title: '', sub: '', about: '', steps: [{ w: 'both', t: '' }],
+  camera: { angle: '', distance: '', lens: '', orient: 'عمودي' }, light: '', places: [], outfit: '', mistakes: [], tip: '', media: {} };
+let ED = null;   // {info, detail, isNew}
+async function openEditor(id) {
+  $$('nav button').forEach(x => x.classList.remove('on'));
+  ['poses', 'codes', 'settings'].forEach(t => $('#tab-' + t).classList.add('hidden'));
+  const box = $('#tab-edit'); box.classList.remove('hidden'); box.innerHTML = '<div class="card">⏳ جارٍ التحميل…</div>';
+  try {
+    if (id) { const info = INDEX.poses.find(p => p.id === id);
+      const raw = info.free ? new TextEncoder().encode(await readText(info.d)) : await decrypt(await readBin(info.d));
+      ED = { info, detail: JSON.parse(new TextDecoder().decode(raw)), isNew: false }; }
+    else ED = { info: null, detail: JSON.parse(JSON.stringify(EMPTY)), isNew: true };
+    renderEditor();
+  } catch (e) { box.innerHTML = '<div class="card">⚠️ ' + esc(e.message) + '</div>'; }
+}
+function renderEditor() {
+  const d = ED.detail, cats = INDEX.cats.map(c => `<option value="${c.id}" ${d.cat === c.id ? 'selected' : ''}>${esc(c.t)}</option>`).join('');
+  const med = k => d.media && d.media[k] ? `<span class="note">✓ موجود حالياً — اختر ملفاً جديداً لاستبداله</span>` : '';
+  $('#tab-edit').innerHTML = `<div class="card">
+    <h2 style="margin-top:0">${ED.isNew ? '➕ لقطة جديدة' : '✏️ تعديل: ' + esc(d.title)}</h2>
+    <div class="row">
+      <div><label>القسم</label><select id="eCat">${cats}</select></div>
+      <div><label>النوع</label><select id="eFree"><option value="0">⭐ مميزة (للمشتركين)</option><option value="1" ${d.free ? 'selected' : ''}>مجانية</option></select></div>
+      <div><label>الصعوبة</label><select id="eLevel">${[1, 2, 3].map(l => `<option value="${l}" ${d.level == l ? 'selected' : ''}>${['', 'سهلة', 'متوسطة', 'متقدّمة'][l]}</option>`).join('')}</select></div>
+      <div><label>المدة (دقائق)</label><input id="eMins" type="number" value="${d.mins}"></div>
+    </div>
+    <div class="row"><label style="flex:none"><input type="checkbox" id="tTrend" style="width:auto" ${(d.tags || []).includes('trend') ? 'checked' : ''}> 🔥 رائجة</label>
+      <label style="flex:none"><input type="checkbox" id="tNoface" style="width:auto" ${(d.tags || []).includes('noface') ? 'checked' : ''}> 🤍 بلا وجوه</label></div>
+    <label>اسم اللقطة</label><input id="eTitle" value="${esc(d.title)}" placeholder="مثال: قبلة الجبين">
+    <label>وصف قصير (سطر واحد)</label><input id="eSub" value="${esc(d.sub)}">
+    <label>عن اللقطة</label><textarea id="eAbout">${esc(d.about)}</textarea>
+    <h2>الصور والفيديو</h2>
+    <div class="row">
+      <div class="file"><label>١. صورة اللقطة النهائية (إلزامية) ${med('still')}</label><input type="file" id="fStill" accept="image/*"></div>
+      <div class="file"><label>٢. فيديو التعليم خطوة بخطوة (MP4، أقل من ٢٥ ميغابايت) ${med('video')}</label><input type="file" id="fVideo" accept="video/mp4"></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <div class="file"><label>صورة «موقع المصوّر» (اختيارية) ${med('guide')}</label><input type="file" id="fGuide" accept="image/*"></div>
+      <div class="file"><label>صور إضافية — حقيقية أو بالذكاء الاصطناعي (اختيارية، تستبدل القديمة) ${Object.keys(d.media || {}).filter(k => k.startsWith('photo')).length ? '<span class="note">✓ موجودة</span>' : ''}</label><input type="file" id="fPhotos" accept="image/*" multiple></div>
+    </div>
+    <h2>الخطوات</h2><div id="steps"></div><button class="btn ghost" id="addStep">➕ خطوة</button>
+    <h2>إعدادات المصوّر</h2>
+    <div class="row">
+      <div><label>الزاوية</label><input id="cAngle" value="${esc(d.camera.angle)}"></div>
+      <div><label>المسافة</label><input id="cDist" value="${esc(d.camera.distance)}"></div>
+      <div><label>العدسة والوضع</label><input id="cLens" value="${esc(d.camera.lens)}"></div>
+      <div><label>اتجاه الصورة</label><input id="cOrient" value="${esc(d.camera.orient)}"></div>
+    </div>
+    <label>الإضاءة</label><input id="eLight" value="${esc(d.light)}">
+    <label>أماكن مناسبة (افصل بينها بفاصلة ،)</label><input id="ePlaces" value="${esc((d.places || []).join('، '))}">
+    <label>الملابس</label><input id="eOutfit" value="${esc(d.outfit)}">
+    <label>أخطاء شائعة (كل خطأ في سطر)</label><textarea id="eMist">${esc((d.mistakes || []).join('\n'))}</textarea>
+    <label>نصيحة المحترفين</label><textarea id="eTip">${esc(d.tip)}</textarea>
+    <div class="row" style="margin-top:18px">
+      <button class="btn" id="saveEd">💾 حفظ ونشر</button>
+      <button class="btn ghost" id="cancelEd">إلغاء</button>
+    </div>
+    <div class="prog hidden" id="prog"><i></i></div>
+  </div>`;
+  renderSteps();
+  $('#addStep').onclick = () => { readSteps(); d.steps.push({ w: 'both', t: '' }); renderSteps(); };
+  $('#cancelEd').onclick = () => { $('#tab-edit').classList.add('hidden'); $('#tab-poses').classList.remove('hidden'); $$('nav button')[0].classList.add('on'); };
+  $('#saveEd').onclick = saveEditor;
+}
+function renderSteps() {
+  $('#steps').innerHTML = ED.detail.steps.map((s, i) => `<div class="step"><select data-w="${i}">${[['both', '💑 معاً'], ['him', '🤵 هو'], ['her', '👰 هي']].map(([v, t]) => `<option value="${v}" ${s.w === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    <input data-t="${i}" value="${esc(s.t)}" placeholder="الخطوة ${i + 1}"><button class="btn ghost" data-rm="${i}">✕</button></div>`).join('');
+  $$('[data-rm]').forEach(b => b.onclick = () => { readSteps(); ED.detail.steps.splice(+b.dataset.rm, 1); renderSteps(); });
+}
+function readSteps() { ED.detail.steps = $$('[data-t]').map((x, i) => ({ w: $(`[data-w="${i}"]`).value, t: x.value.trim() })); }
+
+async function saveEditor() {
+  readSteps();
+  const d = ED.detail, was = ED.info, oldFree = was ? was.free : null;
+  Object.assign(d, { cat: $('#eCat').value, free: $('#eFree').value === '1', level: +$('#eLevel').value, mins: +$('#eMins').value || 3,
+    title: $('#eTitle').value.trim(), sub: $('#eSub').value.trim(), about: $('#eAbout').value.trim(),
+    camera: { angle: $('#cAngle').value.trim(), distance: $('#cDist').value.trim(), lens: $('#cLens').value.trim(), orient: $('#cOrient').value.trim() },
+    tags: [$('#tTrend').checked && 'trend', $('#tNoface').checked && 'noface'].filter(Boolean),
+    light: $('#eLight').value.trim(), places: $('#ePlaces').value.split(/[،,]/).map(s => s.trim()).filter(Boolean), outfit: $('#eOutfit').value.trim(),
+    mistakes: $('#eMist').value.split('\n').map(s => s.trim()).filter(Boolean), tip: $('#eTip').value.trim(), steps: d.steps.filter(s => s.t) });
+  if (!d.title) return msg('اكتب اسم اللقطة');
+  const fStill = $('#fStill').files[0];
+  if (ED.isNew && !fStill) return msg('اختر صورة اللقطة النهائية');
+  const btn = $('#saveEd'); btn.disabled = true; $('#prog').classList.remove('hidden');
+  const prog = v => $('#prog i').style.width = (v * 100) + '%';
+  try {
+    msg('⏳ جارٍ التجهيز والتشفير…', 0);
+    if (!d.id) d.id = d.cat[0] + Date.now().toString(36);
+    const id = d.id, files = {}, media = { ...(d.media || {}) };
+    const put = async (key, ext, bytes) => {                   // store one file in the right form (open or encrypted)
+      if (media[key]) files[media[key]] = null;                 // the old copy goes away
+      const p = d.free ? `media/${id}/${key}.${ext}` : `media/${id}/${key}.bin`;
+      files[p] = d.free ? bytes : await encrypt(bytes); media[key] = p;
+    };
+    // a shot that changed between free and paid: re-store the files that were not replaced
+    const plain = {};
+    if (was && oldFree !== d.free) {
+      for (const [key, p] of Object.entries(media)) {
+        let bytes = await readBin(p); if (!oldFree) bytes = await decrypt(bytes); plain[key] = bytes;
+        files[p] = null; delete media[key]; const ext = key === 'video' ? 'mp4' : 'jpg';
+        const np = d.free ? `media/${id}/${key}.${ext}` : `media/${id}/${key}.bin`;
+        files[np] = d.free ? bytes : await encrypt(bytes); media[key] = np;
+      }
+    }
+    let stillImg = null;
+    if (fStill) { const b = await fitJpg(fStill); await put('still', 'jpg', b); stillImg = await loadImg(new Blob([b])); }
+    if ($('#fGuide').files[0]) await put('guide', 'jpg', await fitJpg($('#fGuide').files[0]));
+    if ($('#fVideo').files[0]) { const v = $('#fVideo').files[0]; if (v.size > 26e6) throw new Error('الفيديو أكبر من ٢٥ ميغابايت. اضغطه أولاً.'); await put('video', 'mp4', new Uint8Array(await v.arrayBuffer())); }
+    const photos = [...$('#fPhotos').files];
+    if (photos.length) { for (const k of Object.keys(media).filter(k => k.startsWith('photo'))) { files[media[k]] = null; delete media[k]; }
+      for (let i = 0; i < photos.length; i++) await put('photo' + (i + 1), 'jpg', await fitJpg(photos[i])); }
+    // the cover in the list: sharp for free shots, blurred for paid ones
+    if (!stillImg && plain.still) stillImg = await loadImg(new Blob([plain.still]));
+    let cover = was ? was.cover : null;
+    if (stillImg) {
+      if (cover) files[cover] = null;
+      cover = d.free ? `media/${id}/thumb.jpg` : `media/${id}/teaser.jpg`;
+      files[cover] = await canvasJpg(stillImg, 540, 675, d.free ? null : 'blur(14px) brightness(0.8)', d.free ? .82 : .75);
+    }
+    d.media = media;
+    const detail = new TextEncoder().encode(JSON.stringify(d)), dp = d.free ? `p/${id}.json` : `p/${id}.bin`;
+    if (was && was.d !== dp) files[was.d] = null;
+    files[dp] = d.free ? detail : await encrypt(detail);
+    const info = { id, cat: d.cat, free: d.free, level: d.level, mins: d.mins, title: d.title, sub: d.sub, cover, d: dp, tags: d.tags,
+      h: Math.random().toString(36).slice(2, 12), added: was ? was.added : new Date().toISOString().slice(0, 10),
+      order: was ? was.order : Math.max(0, ...INDEX.poses.map(p => p.order)) + 1 };
+    INDEX.poses = INDEX.poses.filter(p => p.id !== id).concat(info).sort((a, b) => a.order - b.order);
+    INDEX.updated = new Date().toISOString();
+    files['index.json'] = new TextEncoder().encode(JSON.stringify(INDEX));
+    msg('⏳ جارٍ الرفع إلى الخادم…', 0);
+    await commit(files, `لقطتنا: ${ED.isNew ? 'إضافة' : 'تعديل'} «${d.title}»`, prog);
+    msg('✅ نُشرت اللقطة! تظهر في التطبيق خلال دقيقة أو دقيقتين.', 6000);
+    $('#cancelEd').click(); renderList();
+  } catch (e) { msg('⚠️ ' + e.message, 0); }
+  btn.disabled = false;
+}
+$('#addBtn').onclick = () => openEditor(null);
+
+/* ---------------- codes ---------------- */
+let lastCode = '';
+async function showCode(plan) {
+  try {
+    const days = plan === 2 ? 60 : (+$('#days').value || 365), r = await makeCode($('#dev').value, days, plan), d = new Date(EPOCH + r.exp * 864e5);
+    lastCode = plan === 2 ? r.code : `مرحباً 🌹 شكراً لاشتراكك في «لقطتنا».\nانسخ هذا الكود والصقه في صفحة الاشتراك داخل التطبيق:\n\n${r.code}\n\nصالح حتى ${d.toLocaleDateString('ar-IQ')}`;
+    $('#codeTxt').textContent = r.code; $('#codeOut').classList.remove('hidden');
+    $('#waCode').href = 'https://wa.me/?text=' + encodeURIComponent(lastCode);
+  } catch (e) { msg('⚠️ ' + e.message); }
+}
+$('#mkCode').onclick = () => showCode(1);
+$('#mkReview').onclick = () => showCode(2);
+$('#copyCode').onclick = () => { navigator.clipboard.writeText(lastCode); msg('📋 نُسخت الرسالة'); };
+
+/* ---------------- settings ---------------- */
+function renderSettings() {
+  const s = INDEX.sub;
+  $('#sPrice').value = s.price; $('#sCur').value = s.currency; $('#sMonths').value = s.months; $('#sWa').value = s.whatsapp; $('#sShow').value = s.show; $('#sNews').value = INDEX.news || '';
+  $('#methods').innerHTML = s.methods.map((m, i) => `<div class="card" style="background:var(--card2)"><b>${esc(m.t)}</b> <span class="note">(اترك الرقم فارغاً لإظهار «قريباً»)</span>
+    <div class="row"><div><label>${esc(m.label)}</label><input data-mnum="${i}" dir="ltr" value="${esc(m.num)}"></div>
+    <div><label>الاسم على البطاقة (اختياري)</label><input data-mholder="${i}" dir="ltr" value="${esc(m.holder || '')}"></div></div>
+    <label>طريقة التحويل</label><input data-mhow="${i}" value="${esc(m.how)}"></div>`).join('');
+  $('#catsEd').innerHTML = INDEX.cats.map((c, i) => `<div class="row"><div><label>اسم القسم</label><input data-ct="${i}" value="${esc(c.t)}"></div><div><label>الوصف</label><input data-cs="${i}" value="${esc(c.s)}"></div></div>`).join('');
+}
+$('#saveSettings').onclick = async () => {
+  const s = INDEX.sub;
+  Object.assign(s, { price: $('#sPrice').value.trim(), currency: $('#sCur').value.trim(), months: +$('#sMonths').value || 12, whatsapp: $('#sWa').value.replace(/\D/g, ''), show: $('#sShow').value.trim() });
+  s.methods.forEach((m, i) => { m.num = $(`[data-mnum="${i}"]`).value.trim(); const h = $(`[data-mholder="${i}"]`).value.trim(); if (h) m.holder = h; else delete m.holder; m.how = $(`[data-mhow="${i}"]`).value.trim(); });
+  INDEX.cats.forEach((c, i) => { c.t = $(`[data-ct="${i}"]`).value.trim(); c.s = $(`[data-cs="${i}"]`).value.trim(); });
+  INDEX.news = $('#sNews').value.trim();
+  try { msg('⏳ جارٍ النشر…', 0); await saveIndex({}, 'لقطتنا: إعدادات الاشتراك'); msg('✅ حُفظت الإعدادات وتظهر في التطبيق خلال دقيقة أو دقيقتين'); }
+  catch (e) { msg('⚠️ ' + e.message, 0); }
+};
+start();
+</script>
+</body>
+</html>
